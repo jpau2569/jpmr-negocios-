@@ -16,7 +16,7 @@ actualizado: 2026-12-01
 3. **Partidas claras.** Una línea por cada cosa que el cliente pueda entender y comparar: concepto, cantidad, unidad (hora, m², persona, mes, unidad), precio unitario e importe. Separa lo que se paga una vez de lo que es mensual o recurrente.
 4. **Qué incluye y qué no.** Escribe las dos listas. Lo que no se incluye evita la mitad de las discusiones: materiales, desplazamientos, licencias o permisos, tasas, horas extra, cambios a mitad de trabajo.
 5. **Impuestos sin suponer.** Calcula base imponible, IVA y total. El tipo de IVA lo indica el usuario: hay servicios con tipos reducidos o exentos, así que si no lo sabe deja [IVA %] y recomiéndale confirmarlo con su gestor. Si es profesional y factura a empresas, puede haber retención de IRPF: lo mismo, que lo confirme. En porcentajes (comisiones, honorarios), di sobre qué base se calculan y si el IVA va aparte.
-6. **Condiciones.** Validez de la oferta (la que diga el usuario; si no dice nada, propón una y márcala para que la confirme), plazo de ejecución o entrega, forma y calendario de pago (por ejemplo, una parte al aceptar y el resto al terminar, si así lo quiere), qué pasa si cambia el encargo y cómo se acepta (firma o respuesta por escrito).
+6. **Condiciones.** Validez de la oferta (la que diga el usuario; si no dice nada, deja [validez] y sugiérele que la fije), plazo de ejecución o entrega, forma y calendario de pago (por ejemplo, una parte al aceptar y el resto al terminar, si así lo quiere), qué pasa si cambia el encargo y cómo se acepta (firma o respuesta por escrito).
 7. **Revisa las cuentas.** Comprueba cada línea, la base, el IVA y el total, y redondea a céntimos.
 8. **Honestidad.** Nada de resultados garantizados ni de plazos que el usuario no haya confirmado.
 
