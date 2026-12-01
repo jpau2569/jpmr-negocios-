@@ -1,6 +1,6 @@
 # Conector de guías de Pau (MCP público) — diseño
 
-Fecha: 2026-12-01 · Estado: pendiente de aprobación de Pau
+Fecha: 2026-12-01 · Estado: aprobado por Pau (2026-12-01)
 
 ## 1. Intención y porqué
 
@@ -10,9 +10,11 @@ Públicos (palabras de Pau: «otras inmobiliarias, colaboradores y escaparates»
 
 | Público | Qué recibe | A qué le lleva |
 |---|---|---|
-| Otras inmobiliarias | Guías genéricas de trabajo diario (fichas, mensajes, fotos, papeles) | Escaparate 3D Pro (inmobiliaria) y Hojas firmadas |
+| Otras inmobiliarias | Guías genéricas de trabajo diario (fichas, mensajes, fotos, papeles) | Escaparate 3D Pro (inmobiliaria) |
 | Colaboradores de Pau | Las mismas guías: trabajar «al estilo Castresana» | Que trabajen igual y le pasen operaciones |
 | Negocios con escaparate (restaurantes, comercios) | Guías de carta, reservas por WhatsApp y redes | Escaparate 3D Pro (restaurante/comercio) |
+
+**Decisiones de Pau:** (1) Hojas firmadas queda **fuera** de la fase 1: el conector solo lleva a Escaparate 3D Pro (180 €, demo gratis); no se menciona Hojas firmadas en guías, herramientas ni página. (2) Se entrega en **dos tandas**: tanda 1 = conector, catálogo, página y tests con guías mínimas de prueba; tanda 2 = las 8 guías, que Pau lee antes de publicar. Nada va a producción sin su aprobación (se trabaja en la rama de la sesión; publicar = que Pau lo una a la rama principal).
 
 **Éxito:** peticiones de demo que llegan al WhatsApp comercial con la etiqueta `[CONECTOR]` en el mensaje ya redactado. Es la única medida de la fase 1 (no se registra nada en el servidor).
 
