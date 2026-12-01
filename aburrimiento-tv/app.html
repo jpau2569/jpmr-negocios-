@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aburrimiento TV</title>
+<meta name="description" content="Tu centro multimedia: tus películas, series, música y podcasts en el navegador, sin suscripciones y sin que tus archivos salgan del aparato.">
+<meta name="theme-color" content="#1c1b1a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="cabecera">
+  <a class="marca" href="#inicio" aria-label="Aburrimiento TV, inicio">
+    <img src="icono.svg" alt="" width="36" height="36">
+    <span>ABURRIMIENTO <i>TV</i></span>
+  </a>
+  <label class="buscador">
+    <span class="sr">Buscar</span>
+    <input id="buscar" type="search" placeholder="Buscar en lo tuyo…" autocomplete="off">
+  </label>
+  <button id="btnAjustes" class="icono-btn" aria-label="Ajustes y copia">⚙</button>
+</header>
+
+<nav class="pestanas" aria-label="Secciones">
+  <a href="#inicio" data-vista="inicio"><span aria-hidden="true">⌂</span>Inicio</a>
+  <a href="#video" data-vista="video"><span aria-hidden="true">▶</span>Pelis y series</a>
+  <a href="#musica" data-vista="musica"><span aria-hidden="true">♪</span>Música</a>
+  <a href="#podcast" data-vista="podcast"><span aria-hidden="true">◉</span>Podcasts</a>
+  <a href="#gratis" data-vista="gratis"><span aria-hidden="true">★</span>Gratis y legal</a>
+</nav>
+
+<main id="contenido" tabindex="-1"></main>
+
+<!-- Reproductor de vídeo a pantalla completa -->
+<section id="reproductor" class="reproductor" hidden aria-label="Reproductor de vídeo">
+  <div class="rep-barra">
+    <button id="repCerrar" class="icono-btn" aria-label="Cerrar el reproductor">✕</button>
+    <h2 id="repTitulo"></h2>
+    <label class="mini">Velocidad
+      <select id="repVelocidad">
+        <option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option>
+        <option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option>
+      </select>
+    </label>
+    <label class="mini">Subtítulos
+      <select id="repSubs"></select>
+    </label>
+    <label class="boton-sec mini-btn">Cargar .srt
+      <input id="repSubArchivo" type="file" accept=".srt,.vtt" hidden>
+    </label>
+  </div>
+  <video id="video" controls playsinline preload="metadata"></video>
+  <div id="repAviso" class="rep-aviso" hidden></div>
+</section>
+
+<!-- Mini reproductor de audio -->
+<section id="audioBar" class="audio-bar" hidden aria-label="Reproductor de música y podcasts">
+  <audio id="audio" preload="metadata"></audio>
+  <div class="ab-info">
+    <div id="abPortada" class="ab-portada" aria-hidden="true">♪</div>
+    <div class="ab-textos"><b id="abTitulo"></b><span id="abArtista"></span></div>
+    <button id="abFav" class="icono-btn" aria-label="Favorito" aria-pressed="false">♡</button>
+  </div>
+  <div class="ab-controles">
+    <button id="abAleatorio" class="icono-btn" aria-label="Aleatorio" aria-pressed="false">⤮</button>
+    <button id="abAnterior" class="icono-btn" aria-label="Anterior">⏮</button>
+    <button id="abPlay" class="icono-btn grande" aria-label="Reproducir o pausar">▶</button>
+    <button id="abSiguiente" class="icono-btn" aria-label="Siguiente">⏭</button>
+    <button id="abRepetir" class="icono-btn" aria-label="Repetir: no" data-modo="no">↻</button>
+  </div>
+  <div class="ab-tiempo">
+    <span id="abActual">0:00</span>
+    <input id="abBarra" type="range" min="0" max="1000" value="0" aria-label="Posición">
+    <span id="abTotal">0:00</span>
+  </div>
+</section>
+
+<dialog id="dialogo" class="dialogo"></dialog>
+<div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+
+<input id="entradaArchivos" type="file" multiple hidden accept="video/*,audio/*,.mkv,.srt,.vtt,.jpg,.jpeg,.png,.webp,.flac,.opus">
+<input id="entradaCarpeta" type="file" multiple hidden webkitdirectory>
+<input id="entradaCopia" type="file" hidden accept=".json,application/json">
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
