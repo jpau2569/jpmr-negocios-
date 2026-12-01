@@ -44,7 +44,14 @@ export default async function handler(req, res) {
     return res.status(413).json({ error: "Petición demasiado grande." });
   }
 
-  const respuesta = responderMcp(mensaje ?? null);
+  let respuesta;
+  try {
+    respuesta = responderMcp(mensaje ?? null);
+  } catch {
+    // Red de seguridad: un fallo interno nunca debe salir como 500 sin JSON-RPC.
+    const id = typeof mensaje?.id === "string" || typeof mensaje?.id === "number" ? mensaje.id : null;
+    return res.status(200).json({ jsonrpc: "2.0", id, error: { code: -32603, message: "Error interno del conector." } });
+  }
   if (respuesta === null) return res.status(202).end();
   return res.status(200).json(respuesta);
 }

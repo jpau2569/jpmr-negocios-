@@ -68,6 +68,10 @@ check("lineaCTA: lleva el WhatsApp y la etiqueta", lineaCTA().includes("wa.me/34
 /* ========================================================================== */
 console.log("\n🔒 Barrido de datos prohibidos en las guías");
 const PROHIBIDOS = ["SUPABASE", "token", "clave de sincronización", "Hojas firmadas", "985 210 468", "985210468"];
+// Nombres propios que no pueden ir dentro de una guía: la firma la pone el
+// servidor (lineaCTA). En los ejemplos del repo no hay nombres de clientes
+// reales; si se añaden, van aquí.
+const NOMBRES_PROHIBIDOS = [/\bPau\b/i, /Castresana/i, /\bNicer\b/i, /Moralejo/i];
 for (const g of guias) {
   const crudo = await readFile(new URL(`../skills-publicas/${g.nombre}/SKILL.md`, import.meta.url), "utf8");
   const telefonos = (crudo.match(/(?<!\d)(?:\+?34[ ]?)?[6-9]\d{2}[ ]?\d{2,3}[ ]?\d{2,3}[ ]?\d{0,2}(?!\d)/g) || [])
@@ -78,6 +82,8 @@ for (const g of guias) {
   check(`${g.nombre}: sin correos ajenos`, correos.length === 0, correos.join(", "));
   const hallados = PROHIBIDOS.filter((p) => crudo.toLowerCase().includes(p.toLowerCase()));
   check(`${g.nombre}: sin palabras prohibidas`, hallados.length === 0, hallados.join(", "));
+  const nombres = NOMBRES_PROHIBIDOS.filter((r) => r.test(crudo)).map(String);
+  check(`${g.nombre}: sin nombres propios de la oficina`, nombres.length === 0, nombres.join(", "));
 }
 
 /* ========================================================================== */
@@ -166,6 +172,15 @@ r = rpc("tools/call", { name: "pedir_demo", arguments: { tipo: "nave espacial" }
 check("pedir_demo con tipo raro → isError", r.result?.isError === true);
 r = rpc("tools/call", { name: "no_existe", arguments: {} });
 check("herramienta desconocida → -32602", r.error?.code === -32602);
+
+r = rpc("tools/call", { name: "pedir_demo", arguments: { negocio: "a".repeat(79) + "😀" } });
+check("pedir_demo con emoji en el corte → sin excepción", !!r.result && !r.result.isError && textoDe(r).includes("wa.me/"));
+r = rpc("tools/call", { name: "pedir_demo", arguments: { negocio: "Bar \ud800 Pepe" } });
+check("pedir_demo con carácter suelto mal formado → sin excepción", !!r.result && textoDe(r).includes("wa.me/"));
+r = rpc("tools/call", { name: "pedir_demo", arguments: { tipo: "inmobiliaria" } });
+check("pedir_demo: «una inmobiliaria»", decodeURIComponent(textoDe(r)).includes("Tengo una inmobiliaria"), decodeURIComponent(textoDe(r)).slice(-200));
+r = rpc("tools/call", { name: "pedir_demo", arguments: { tipo: "restaurante" } });
+check("pedir_demo: «un restaurante»", decodeURIComponent(textoDe(r)).includes("Tengo un restaurante"));
 
 console.log("\n🌐 Endpoint /api/mcp");
 let res = await llamar(mcp, { body: { jsonrpc: "2.0", id: 7, method: "ping" } });
