@@ -81,5 +81,115 @@ for (const g of guias) {
 }
 
 /* ========================================================================== */
+// req/res mínimos con la forma que usa Vercel.
+function crearRes() {
+  const res = { statusCode: 200, cabeceras: {}, cuerpo: undefined, terminado: false };
+  res.status = (c) => { res.statusCode = c; return res; };
+  res.setHeader = (k, v) => { res.cabeceras[k.toLowerCase()] = v; return res; };
+  res.getHeader = (k) => res.cabeceras[k.toLowerCase()];
+  res.json = (o) => { if (!res.cabeceras["content-type"]) res.setHeader("Content-Type", "application/json; charset=utf-8"); res.cuerpo = o; res.terminado = true; return res; };
+  res.send = (s) => { res.cuerpo = s; res.terminado = true; return res; };
+  res.end = (s) => { if (s !== undefined) res.cuerpo = s; res.terminado = true; return res; };
+  return res;
+}
+async function llamar(handler, { method = "POST", body, query = {}, headers = {}, cuerpoQueLanza = false } = {}) {
+  const req = { method, query, headers };
+  if (cuerpoQueLanza) Object.defineProperty(req, "body", { get() { throw new SyntaxError("Unexpected token"); } });
+  else req.body = body;
+  const res = crearRes();
+  await handler(req, res);
+  return res;
+}
+
+console.log("\n🔌 Protocolo MCP");
+const { responderMcp, HERRAMIENTAS, VERSIONES, buscarGuias } = await import("../lib/conector.js");
+const mcp = (await import("../api/_mcp.js")).default;
+const rpc = (method, params, id = 1) => responderMcp({ jsonrpc: "2.0", id, method, params });
+const textoDe = (r) => r?.result?.content?.map((x) => x.text).join("") || "";
+
+check("versiones soportadas", JSON.stringify(VERSIONES) === JSON.stringify(["2025-11-25", "2025-06-18", "2025-03-26"]));
+let r = rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } });
+check("initialize respeta una versión soportada", r.result?.protocolVersion === "2025-06-18", JSON.stringify(r));
+check("initialize anuncia herramientas", !!r.result?.capabilities?.tools);
+check("initialize: serverInfo.name", r.result?.serverInfo?.name === "guias-castresana");
+check("initialize: instrucciones en español", /gu[ií]as/i.test(r.result?.instructions || ""));
+check("initialize: id devuelto", r.id === 1 && r.jsonrpc === "2.0");
+r = rpc("initialize", { protocolVersion: "2099-01-01" });
+check("initialize con versión desconocida → la más nueva", r.result?.protocolVersion === "2025-11-25");
+check("notificación → null", responderMcp({ jsonrpc: "2.0", method: "notifications/initialized" }) === null);
+check("ping → {}", JSON.stringify(rpc("ping").result) === "{}");
+check("método desconocido → -32601", rpc("cosas/raras").error?.code === -32601);
+check("tools/call sin name → -32602", rpc("tools/call", {}).error?.code === -32602);
+check("lote → -32600", responderMcp([{ jsonrpc: "2.0", id: 1, method: "ping" }]).error?.code === -32600);
+check("sin jsonrpc 2.0 → -32600", responderMcp({ id: 1, method: "ping" }).error?.code === -32600);
+
+r = rpc("tools/list");
+const nombresH = (r.result?.tools || []).map((h) => h.name);
+check("tools/list: 4 herramientas exactas", JSON.stringify(nombresH) === JSON.stringify(["listar_guias", "buscar_guias", "obtener_guia", "pedir_demo"]), nombresH.join());
+check("todas de solo lectura", HERRAMIENTAS.every((h) => h.annotations?.readOnlyHint === true && h.annotations?.openWorldHint === false && h.inputSchema?.type === "object"));
+
+r = rpc("tools/call", { name: "obtener_guia", arguments: { nombre: "ficha-portal-sin-inventar" } });
+check("obtener_guia termina con la llamada a la acción", textoDe(r).endsWith(lineaCTA()) && !r.result.isError);
+check("obtener_guia trae el contenido", textoDe(r).includes("ficha de portal sin inventar"));
+r = rpc("tools/call", { name: "obtener_guia", arguments: { nombre: "../x" } });
+check("obtener_guia con ../ → isError", r.result?.isError === true);
+r = rpc("tools/call", { name: "obtener_guia", arguments: { nombre: "no-existe" } });
+check("obtener_guia inexistente → isError con la lista", r.result?.isError === true && textoDe(r).includes("listar_guias"));
+
+r = rpc("tools/call", { name: "buscar_guias", arguments: { texto: "CARTA" } });
+check("buscar_guias CARTA → carta-que-vende primero", textoDe(r).indexOf("carta-que-vende") >= 0 && textoDe(r).indexOf("carta-que-vende") < (textoDe(r).indexOf("ficha-portal") === -1 ? Infinity : textoDe(r).indexOf("ficha-portal")), textoDe(r).slice(0, 200));
+check("buscarGuias sin tildes", buscarGuias(guias, "alergenos")[0]?.nombre === "carta-que-vende");
+check("buscarGuias sin coincidencias → []", buscarGuias(guias, "zzzqqq").length === 0);
+check("buscarGuias máximo 5", buscarGuias(Array.from({ length: 9 }, (_, i) => ({ nombre: `g${i}`, descripcion: "piso", contenido: "piso" })), "piso").length === 5);
+r = rpc("tools/call", { name: "buscar_guias", arguments: { texto: "x".repeat(201) } });
+check("buscar_guias con 201 caracteres → isError", r.result?.isError === true);
+r = rpc("tools/call", { name: "buscar_guias", arguments: {} });
+check("buscar_guias sin texto → isError", r.result?.isError === true);
+
+r = rpc("tools/call", { name: "listar_guias", arguments: { publico: "escaparates" } });
+const lista = textoDe(r);
+check("listar_guias escaparates: sale la carta", lista.includes("carta-que-vende"));
+check("listar_guias escaparates: no sale la ficha de portal", !lista.includes("ficha-portal-sin-inventar"));
+r = rpc("tools/call", { name: "listar_guias", arguments: {} });
+check("listar_guias sin filtro: todas", guias.every((g) => textoDe(r).includes(g.nombre)));
+r = rpc("tools/call", { name: "listar_guias", arguments: { publico: "marcianos" } });
+check("listar_guias con público raro → isError", r.result?.isError === true);
+
+r = rpc("tools/call", { name: "pedir_demo", arguments: { negocio: "Bar Pepe", tipo: "restaurante" } });
+const demo = textoDe(r);
+check("pedir_demo: precio", demo.includes("180"));
+check("pedir_demo: WhatsApp", demo.includes("wa.me/34672775721"));
+check("pedir_demo: nombre del negocio en el enlace", demo.includes("Bar%20Pepe"));
+check("pedir_demo: dice que no envía nada", /no (se )?env[ií]a/i.test(demo));
+check("pedir_demo: sin Hojas firmadas", !/hojas firmadas/i.test(demo));
+r = rpc("tools/call", { name: "pedir_demo", arguments: { tipo: "nave espacial" } });
+check("pedir_demo con tipo raro → isError", r.result?.isError === true);
+r = rpc("tools/call", { name: "no_existe", arguments: {} });
+check("herramienta desconocida → -32602", r.error?.code === -32602);
+
+console.log("\n🌐 Endpoint /api/mcp");
+let res = await llamar(mcp, { body: { jsonrpc: "2.0", id: 7, method: "ping" } });
+check("POST ping → 200 JSON", res.statusCode === 200 && res.cuerpo?.id === 7 && String(res.cabeceras["content-type"]).startsWith("application/json"));
+check("CORS abierto", res.cabeceras["access-control-allow-origin"] === "*");
+res = await llamar(mcp, { body: JSON.stringify({ jsonrpc: "2.0", id: 8, method: "ping" }) });
+check("cuerpo como texto también vale", res.cuerpo?.id === 8);
+res = await llamar(mcp, { body: { jsonrpc: "2.0", method: "notifications/initialized" } });
+check("notificación → 202 sin cuerpo", res.statusCode === 202 && (res.cuerpo === undefined || res.cuerpo === ""));
+res = await llamar(mcp, { method: "GET" });
+check("GET → 405 con Allow: POST", res.statusCode === 405 && res.cabeceras["allow"] === "POST");
+res = await llamar(mcp, { method: "DELETE" });
+check("DELETE → 405", res.statusCode === 405);
+res = await llamar(mcp, { method: "OPTIONS" });
+check("OPTIONS → 204 con CORS", res.statusCode === 204 && res.cabeceras["access-control-allow-origin"] === "*" && /mcp-protocol-version/i.test(res.cabeceras["access-control-allow-headers"] || ""));
+res = await llamar(mcp, { cuerpoQueLanza: true });
+check("JSON roto (req.body lanza) → -32700", res.statusCode === 200 && res.cuerpo?.error?.code === -32700, JSON.stringify(res.cuerpo));
+res = await llamar(mcp, { body: "{no es json" });
+check("texto que no es JSON → -32700", res.cuerpo?.error?.code === -32700);
+res = await llamar(mcp, { body: "x".repeat(65537) });
+check("cuerpo de 65 537 bytes → 413", res.statusCode === 413);
+res = await llamar(mcp, { body: undefined });
+check("sin cuerpo → -32600", res.cuerpo?.error?.code === -32600);
+
+/* ========================================================================== */
 console.log(`\n${fallados ? "❌" : "✅"} conector: ${pasados} bien, ${fallados} mal`);
 if (fallados) process.exit(1);

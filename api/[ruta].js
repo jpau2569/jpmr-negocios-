@@ -27,6 +27,7 @@ const RUTAS = {
   lead: () => import("./_lead.js"),
   leads: () => import("./_leads.js"),
   "luxury-motion": () => import("./_luxury-motion.js"),
+  mcp: () => import("./_mcp.js"),
   memoria: () => import("./_memoria.js"),
   "mcp-puente": () => import("./_mcp-puente.js"),
   "oportunidades-ficha": () => import("./_oportunidades-ficha.js"),
