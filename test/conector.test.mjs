@@ -190,6 +190,27 @@ check("cuerpo de 65 537 bytes → 413", res.statusCode === 413);
 res = await llamar(mcp, { body: undefined });
 check("sin cuerpo → -32600", res.cuerpo?.error?.code === -32600);
 
+console.log("\n🗂️  Catálogo /api/guias");
+const guiasApi = (await import("../api/_guias.js")).default;
+res = await llamar(guiasApi, { method: "GET" });
+check("catálogo → 200", res.statusCode === 200, String(res.statusCode));
+check("catálogo: todas las guías", res.cuerpo?.guias?.length === guias.length);
+check("catálogo: sin contenido", res.cuerpo?.guias?.every((g) => !("contenido" in g) && g.nombre && g.descripcion && g.publico && g.actualizado));
+check("catálogo: caché de 1 h", /s-maxage=3600/.test(res.cabeceras["cache-control"] || ""));
+res = await llamar(guiasApi, { method: "GET", query: { nombre: "carta-que-vende" } });
+check("descarga → 200 markdown", res.statusCode === 200 && res.cabeceras["content-type"] === "text/markdown; charset=utf-8", res.cabeceras["content-type"]);
+check("descarga: nombre de archivo", res.cabeceras["content-disposition"] === 'attachment; filename="carta-que-vende.md"');
+check("descarga: conserva la cabecera", String(res.cuerpo).startsWith("---\nname: carta-que-vende"));
+check("descarga: termina con la llamada a la acción", String(res.cuerpo).endsWith(lineaCTA()));
+res = await llamar(guiasApi, { method: "GET", query: { nombre: "../x" } });
+check("descarga con ../ → 400", res.statusCode === 400);
+res = await llamar(guiasApi, { method: "GET", query: { nombre: ["a", "b"] } });
+check("descarga con nombre repetido → 400", res.statusCode === 400);
+res = await llamar(guiasApi, { method: "GET", query: { nombre: "no-existe" } });
+check("descarga inexistente → 404", res.statusCode === 404);
+res = await llamar(guiasApi, { method: "POST" });
+check("POST → 405", res.statusCode === 405);
+
 /* ========================================================================== */
 console.log(`\n${fallados ? "❌" : "✅"} conector: ${pasados} bien, ${fallados} mal`);
 if (fallados) process.exit(1);
