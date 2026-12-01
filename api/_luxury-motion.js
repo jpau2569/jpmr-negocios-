@@ -12,7 +12,7 @@
 //  El modo estudio NO es un mensaje de error: es una campaña completa y
 //  utilizable. Se usa cuando no hay clave, cuando el usuario lo pide o cuando
 //  la API falla, de modo que la herramienta nunca deja a Pau sin campaña.
-//  Como en Chivato, lo que falta se avisa; no se inventa.
+//  Lo que falta se avisa; no se inventa.
 // ============================================================================
 
 import Anthropic from "@anthropic-ai/sdk";
