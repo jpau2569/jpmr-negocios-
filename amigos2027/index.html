@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMIGOS2027</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE: sala de montaje, precisa y tranquila; el clip manda y las marcas se leen de un vistazo.
+   IDEA: la mesa de revisión de un montador, que marca el fotograma con lápiz graso de colores.
+   PICTURE: el propio monitor con el clip; en vacío, un fotograma perforado marcado a lápiz.
+   COLOUR and TYPE: grafito profundo (papel cálido en claro), rojo lápiz graso de acento; Archivo + IBM Plex Sans.
+   LAYOUT: monitor grande a la izquierda, columna de notas numeradas a la derecha; se apila bajo 900px. */
+body{--bg:#0e0f12;--panel:#16181d;--panel2:#1d2027;--line:#2a2e36;--ink:#ecebe7;--mute:#9a9ea8;--acc:#ff4d4f;--accink:#fff;--monitor:#050506;--sombra:0 18px 40px rgba(0,0,0,.45);color-scheme:dark}
+body[data-modo=claro]{--bg:#ebeae4;--panel:#f8f7f3;--panel2:#f0efe9;--line:#d5d3ca;--ink:#17181c;--mute:#5a5e68;--acc:#d42a2d;--accink:#fff;--monitor:#111214;--sombra:0 14px 30px rgba(40,35,25,.16);color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,select,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--mute)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.prim{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.btn.fant{background:transparent}
+.btn.icono{width:44px;padding:0}
+.btn svg{width:20px;height:20px;flex:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+kbd{font:600 12px/1 "IBM Plex Sans",sans-serif;padding:3px 6px;border-radius:5px;border:1px solid currentColor;opacity:.8}
+.cab{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:14px max(3vw,16px);border-bottom:1px solid var(--line);background:var(--panel)}
+.marca{display:flex;align-items:center;gap:10px;font:800 20px/1 Archivo,system-ui,sans-serif;letter-spacing:.01em}
+.marca svg{width:30px;height:30px}
+.clipinfo{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 160px}
+.contador{font-weight:600;font-variant-numeric:tabular-nums;padding:6px 12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
+.contador b{color:var(--acc)}
+.acciones{display:flex;flex-wrap:wrap;gap:8px}
+.aviso{position:fixed;z-index:20;left:50%;bottom:18px;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));padding:12px 14px 12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);box-shadow:var(--sombra);display:flex;gap:12px;align-items:flex-start}
+.aviso.error{border-color:var(--acc)}
+.aviso.error::before{content:"!";flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:var(--accink);display:grid;place-items:center;font-weight:700}
+.aviso p{margin:0;flex:1}
+.aviso button{background:none;border:0;cursor:pointer;color:var(--mute);min-width:32px;min-height:32px}
+.mesa{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;padding:18px max(3vw,16px) 28px;align-items:start}
+.escena{display:flex;flex-direction:column;gap:12px}
+.vacio{border:2px dashed var(--line);border-radius:18px;background:var(--panel);padding:clamp(20px,4vw,44px);display:grid;gap:22px;justify-items:center;text-align:center}
+.vacio.encima{border-color:var(--acc)}
+.vacio svg{width:min(520px,100%);height:auto}
+.vacio h1{font:800 clamp(28px,4vw,44px)/1.05 Archivo,system-ui,sans-serif;margin:0;text-wrap:balance}
+.vacio p{margin:0;color:var(--mute);max-width:56ch}
+.vacio .fila{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.nota-peq{font-size:14px;color:var(--mute);max-width:56ch;margin:0}
+.nota-peq.alerta{color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.marco{display:flex;justify-content:center;background:var(--monitor);border-radius:14px;padding:10px;box-shadow:var(--sombra)}
+.stage{position:relative;line-height:0}
+.stage video{width:100%;height:100%;display:block;background:#000}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.stage canvas.activo{pointer-events:auto;cursor:crosshair;touch-action:none}
+.linea{position:relative;height:44px;cursor:pointer;touch-action:none}
+.pista{position:absolute;left:0;right:0;top:19px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.hecho{height:100%;width:0;background:var(--mute)}
+.cabezal{position:absolute;top:8px;width:3px;height:28px;margin-left:-1.5px;border-radius:2px;background:var(--ink);pointer-events:none}
+.marcas button{position:absolute;top:13px;width:18px;height:18px;margin-left:-9px;border-radius:50%;border:2px solid var(--bg);background:var(--c);cursor:pointer;padding:0}
+.marcas button::after{content:"";position:absolute;inset:-12px}
+.transporte{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tc{font-variant-numeric:tabular-nums;font-weight:600;padding:0 8px;white-space:nowrap}
+.atajos{color:var(--mute);font-size:14px;margin-right:auto;white-space:nowrap}
+.lateral{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 120px);overflow:auto}
+.lateral h2{font:700 17px/1.2 Archivo,system-ui,sans-serif;margin:0}
+.editor{display:grid;gap:10px;padding:14px;border-radius:12px;background:var(--panel2);border:2px solid var(--c,var(--acc))}
+.editor h2{display:flex;align-items:center;gap:8px}
+.editor h2 i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+.herr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.herr .btn{min-height:40px;padding:0 12px}
+.herr .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.herr select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 8px;font-size:16px}
+.herr label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.ayuda{margin:0;font-size:14px;color:var(--mute)}
+.ayuda.mal{color:var(--acc);font-weight:600}
+textarea{width:100%;min-height:96px;resize:vertical;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:10px 12px;font-size:16px}
+.fila{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.item{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;background:var(--panel2);transition:border-color .2s,box-shadow .2s}
+.item.viva{box-shadow:0 0 0 2px var(--c)}
+.ir{display:flex;gap:12px;width:100%;text-align:left;background:none;border:0;padding:12px 12px 8px;cursor:pointer}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c);color:#111;display:grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums}
+.cuerpo{display:grid;gap:2px}
+.cuerpo .t{font-weight:600;font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute)}
+.cuerpo .tx{white-space:pre-wrap;overflow-wrap:anywhere}
+.cuerpo .extra{font-size:13px;color:var(--mute)}
+.ops{display:flex;gap:6px;justify-content:flex-end;padding:0 10px 10px}
+.ops .btn{min-height:36px;padding:0 12px;font-size:14px}
+.vacia-lista{margin:0;color:var(--mute);font-size:15px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:22px;max-width:min(440px,92vw);box-shadow:var(--sombra)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h3{font:700 20px/1.2 Archivo,system-ui,sans-serif;margin:0 0 8px}
+dialog p{margin:0 0 16px;color:var(--mute)}
+dialog textarea{min-height:200px;margin-bottom:12px}
+.solo-lectura{display:none}
+body.lectura .solo-edicion{display:none!important}
+body.lectura .solo-lectura{display:block}
+@media(max-width:900px){.mesa{grid-template-columns:minmax(0,1fr)}.lateral{max-height:none}}
+@media(max-width:600px){.atajos{display:none}.cab{gap:10px}.acciones .btn{padding:0 12px}}
+@media(prefers-reduced-motion:reduce){.item{transition:none}}
+</style>
+</head>
+<body data-modo="oscuro">
+<header class="cab">
+  <div class="marca"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="5" width="28" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M9 21 L19 12" stroke="#ff4d4f" stroke-width="3" stroke-linecap="round"/><path d="M21 10 L13.5 11.6 L19.4 17.5 Z" fill="#ff4d4f"/></svg>AMIGOS2027</div>
+  <div class="clipinfo" id="nombre">Revisión de clips cortos</div>
+  <span class="contador" id="contador" aria-live="polite">Sin notas</span>
+  <div class="acciones">
+    <button id="bInstalar" class="btn fant solo-edicion" hidden>Instalar app</button>
+    <button id="bCopiar" class="btn" disabled>Copiar notas</button>
+    <button id="bExportar" class="btn prim solo-edicion" disabled>Exportar HTML</button>
+    <button id="bModo" class="btn icono" aria-label="Cambiar a modo claro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></button>
+  </div>
+</header>
+<div id="aviso" class="aviso" role="status" hidden><p id="avisoTx"></p><button id="avisoX" aria-label="Cerrar aviso">✕</button></div>
+<main class="mesa">
+  <section class="escena">
+    <div id="vacio" class="vacio solo-edicion">
+      <svg viewBox="0 0 520 250" aria-hidden="true">
+        <rect x="6" y="6" width="508" height="238" rx="16" fill="#08090b"/>
+        <g fill="#2b2f37"><rect x="24" y="20" width="22" height="14" rx="3"/><rect x="24" y="216" width="22" height="14" rx="3"/><rect x="474" y="20" width="22" height="14" rx="3"/><rect x="474" y="216" width="22" height="14" rx="3"/></g>
+        <g fill="#2b2f37"><rect x="80" y="20" width="22" height="14" rx="3"/><rect x="136" y="20" width="22" height="14" rx="3"/><rect x="192" y="20" width="22" height="14" rx="3"/><rect x="248" y="20" width="22" height="14" rx="3"/><rect x="304" y="20" width="22" height="14" rx="3"/><rect x="360" y="20" width="22" height="14" rx="3"/><rect x="416" y="20" width="22" height="14" rx="3"/><rect x="80" y="216" width="22" height="14" rx="3"/><rect x="136" y="216" width="22" height="14" rx="3"/><rect x="192" y="216" width="22" height="14" rx="3"/><rect x="248" y="216" width="22" height="14" rx="3"/><rect x="304" y="216" width="22" height="14" rx="3"/><rect x="360" y="216" width="22" height="14" rx="3"/><rect x="416" y="216" width="22" height="14" rx="3"/></g>
+        <defs><linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3a55"/><stop offset="1" stop-color="#6b5a6e"/></linearGradient></defs>
+        <rect x="60" y="46" width="400" height="158" rx="6" fill="url(#cielo)"/>
+        <circle cx="390" cy="92" r="22" fill="#f3c98b" opacity=".9"/>
+        <path d="M60 170 L150 118 L215 152 L300 96 L400 160 L460 132 L460 204 L60 204 Z" fill="#1d2433"/>
+        <path d="M60 186 L180 160 L300 178 L460 158 L460 204 L60 204 Z" fill="#141925"/>
+        <path d="M128 108 C148 84 196 86 210 110 C224 136 172 150 140 138 C120 130 118 118 128 108 Z" fill="none" stroke="#3ecf8e" stroke-width="5" stroke-linecap="round"/>
+        <path d="M232 70 L285 92" stroke="#ff4d4f" stroke-width="7" stroke-linecap="round"/>
+        <path d="M300 98 L276 101 L286 80 Z" fill="#ff4d4f"/>
+        <circle cx="226" cy="66" r="14" fill="#ff4d4f"/><text x="226" y="71" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="15" fill="#111">1</text>
+        <circle cx="120" cy="100" r="14" fill="#3ecf8e"/><text x="120" y="105" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="15" fill="#111">2</text>
+      </svg>
+      <h1>Marca el fotograma, escribe la nota</h1>
+      <p>Importa un MP4 de hasta <strong>20 segundos</strong> y <strong>10 MB</strong>. Pausa, señala con una flecha o dibuja a mano alzada y deja tu comentario. Luego exportas un único HTML que funciona sin conexión.</p>
+      <div class="fila">
+        <button id="bElegir" class="btn prim">Elegir MP4</button>
+        <button id="bGrabar" class="btn" hidden>Grabar pantalla</button>
+      </div>
+      <p class="nota-peq">También puedes arrastrar el archivo aquí. El clip no sale de tu equipo.</p>
+      <p id="avisoGrabar" class="nota-peq alerta" hidden></p>
+      <input type="file" id="fichero" accept="video/mp4,.mp4" hidden>
+    </div>
+    <div id="sala" hidden>
+      <div class="marco" id="marco"><div class="stage" id="stage"><video id="vid" playsinline preload="auto"></video><canvas id="lienzo"></canvas></div></div>
+      <div class="linea" id="linea" aria-label="Línea de tiempo"><div class="pista"><div class="hecho" id="hecho"></div></div><div class="marcas" id="marcas"></div><div class="cabezal" id="cabezal"></div></div>
+      <div class="transporte">
+        <button id="bAtras" class="btn icono" aria-label="Fotograma anterior"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.4v14H6zM20 5v14L9.5 12z"/></svg></button>
+        <button id="bPlay" class="btn icono" aria-label="Reproducir"><svg viewBox="0 0 24 24" fill="currentColor" id="icoPlay"><path d="M7 4.5v15L19.5 12z"/></svg></button>
+        <button id="bAdel" class="btn icono" aria-label="Fotograma siguiente"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.6 5H18v14h-2.4zM4 5v14l10.5-7z"/></svg></button>
+        <span class="tc" id="tc">0:00.0 / 0:00.0</span>
+        <span class="atajos"><kbd>Espacio</kbd> reproducir · <kbd>←</kbd><kbd>→</kbd> fotograma<span class="solo-edicion"> · <kbd>N</kbd> nota</span></span>
+        <button id="bNueva" class="btn prim solo-edicion">Nueva nota <kbd>N</kbd></button>
+        <button id="bOtro" class="btn fant solo-edicion">Cambiar clip</button>
+      </div>
+    </div>
+  </section>
+  <aside class="lateral">
+    <div id="editor" class="editor solo-edicion" hidden>
+      <h2><i></i><span id="edTitulo">Nueva nota</span></h2>
+      <div class="herr" role="group" aria-label="Herramienta">
+        <button class="btn" data-h="flecha" aria-pressed="true">Flecha</button>
+        <button class="btn" data-h="lapiz" aria-pressed="false">Lápiz</button>
+        <label>Grosor <select id="grosor"><option value="3">Fino</option><option value="6" selected>Medio</option><option value="12">Grueso</option></select></label>
+        <button class="btn" id="bDeshacer" disabled>Deshacer trazo</button>
+        <button class="btn fant" id="bQuitaFlecha" disabled>Quitar flecha</button>
+      </div>
+      <p class="ayuda" id="edAyuda">Haz clic en el fotograma para colocar la flecha.</p>
+      <textarea id="edTexto" placeholder="Qué hay que cambiar en este momento…" aria-label="Texto de la nota"></textarea>
+      <div class="fila"><button class="btn fant" id="edCancelar">Cancelar</button><button class="btn prim" id="edGuardar">Guardar nota</button></div>
+    </div>
+    <h2>Notas</h2>
+    <ol id="lista" class="lista"></ol>
+    <p id="listaVacia" class="vacia-lista">Aún no hay notas. Pausa el vídeo y pulsa <kbd>N</kbd> o «Nueva nota».</p>
+    <p class="nota-peq solo-lectura">Pulsa una nota para ir a su momento. Hecho con AMIGOS2027.</p>
+  </aside>
+</main>
+<dialog id="dlgBorrar"><h3 id="dbTit">¿Borrar la nota?</h3><p id="dbTx"></p><div class="fila"><button class="btn fant" id="dbNo">Cancelar</button><button class="btn prim" id="dbSi">Borrar</button></div></dialog>
+<dialog id="dlgTexto"><h3>Copia las notas</h3><p>Este visor no deja copiar automáticamente. Selecciona el texto y cópialo con Ctrl+C (Cmd+C en Mac).</p><textarea id="dtTx" readonly></textarea><div class="fila"><button class="btn prim" id="dtOk">Hecho</button></div></dialog>
+<script data-a27>
+{
+const $ = s => document.querySelector(s);
+const ls = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
+const FUENTE = (() => { const c = document.documentElement.cloneNode(true); c.querySelectorAll('script:not([data-a27]),link').forEach(e => e.remove()); return c; })();
+const MAX_S = 20, MAX_B = 10 * 1024 * 1024, VENT = 1.0, FADE = 0.3;
+const PALETA = ['#ff4d4f','#3ecf8e','#4da3ff','#ffb020','#c77dff','#2dd4bf','#ff7ab6','#a3e635','#f97316','#7dd3fc','#facc15','#e879f9'];
+const DATOS_EL = document.getElementById('a27-datos');
+const LECTURA = !!DATOS_EL;
+const vid = $('#vid'), cv = $('#lienzo'), ctx = cv.getContext('2d'), stage = $('#stage'), marco = $('#marco');
+let clip = null, notas = [], ed = null, herr = 'flecha', fps = 30, minD = 1, ultMT = null, raf = 0, trazo = null, aBorrar = null, avisoT = 0;
+const claudeUse = n => (window.claude && typeof window.claude.use === 'function') ? Promise.resolve(window.claude.use(n)).catch(() => null) : Promise.resolve(null);
+const pDescargas = LECTURA ? Promise.resolve(null) : claudeUse('downloads');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num1 = n => n.toLocaleString('es-ES', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const tc = t => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + s.toFixed(1).padStart(4, '0'); };
+const dur = () => (isFinite(vid.duration) && vid.duration > 0) ? vid.duration : 0;
+
+function aviso(txt, tipo) {
+  const a = $('#aviso'); $('#avisoTx').textContent = txt; a.className = 'aviso' + (tipo === 'error' ? ' error' : ''); a.hidden = false;
+  clearTimeout(avisoT); if (tipo !== 'error') avisoT = setTimeout(() => { a.hidden = true; }, 6000);
+}
+$('#avisoX').addEventListener('click', () => { $('#aviso').hidden = true; });
+
+/* ---------- Tema ---------- */
+function ponerModo(m) {
+  document.body.dataset.modo = m;
+  const b = $('#bModo'); b.setAttribute('aria-label', m === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+  b.innerHTML = m === 'oscuro'
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg>';
+}
+$('#bModo').addEventListener('click', () => { const m = document.body.dataset.modo === 'oscuro' ? 'claro' : 'oscuro'; ponerModo(m); ls.set('a27:modo', m); });
+
+/* ---------- Colores y notas ---------- */
+function colorLibre() {
+  const usados = new Set(notas.map(n => n.color));
+  const libre = PALETA.find(c => !usados.has(c)); if (libre) return libre;
+  for (let i = 0; i < 360; i++) { const c = `hsl(${Math.round((i * 137.508 + 20) % 360)} 85% 62%)`; if (!usados.has(c)) return c; }
+  return '#ffffff';
+}
+const clave = () => clip ? 'a27:notas:' + clip.nombre + ':' + clip.tam : '';
+function guardarNotas() { if (!LECTURA && clip) ls.set(clave(), JSON.stringify(notas)); }
+function ordenar() { notas.sort((a, b) => a.t - b.t); }
+
+/* ---------- Dibujo ---------- */
+function pintarNota(n, numero, alfa, W, H) {
+  ctx.save(); ctx.globalAlpha = alfa; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const s of n.trazos || []) {
+    if (!s.p.length) continue;
+    const g = Math.max(1.5, s.g * W / 1000);
+    ctx.beginPath(); s.p.forEach(([x, y], i) => i ? ctx.lineTo(x * W, y * H) : ctx.moveTo(x * W, y * H));
+    if (s.p.length === 1) ctx.lineTo(s.p[0][0] * W + 0.1, s.p[0][1] * H);
+    ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = g + 3; ctx.stroke();
+    ctx.strokeStyle = n.color; ctx.lineWidth = g; ctx.stroke();
+  }
+  let bx = null, by = null;
+  if (n.x != null) {
+    const px = n.x * W, py = n.y * H;
+    let vx = (0.5 - n.x) * W, vy = (0.5 - n.y) * H; const L = Math.hypot(vx, vy);
+    if (L < 10) { vx = 1; vy = -1; } const k = Math.hypot(vx, vy); vx /= k; vy /= k;
+    const largo = Math.max(48, Math.min(W, H) * 0.2), lw = Math.max(3, W * 0.006), cab = lw * 3.4 + 8;
+    const tx = px + vx * largo, ty = py + vy * largo, a = Math.atan2(py - ty, px - tx);
+    const bxh = px - Math.cos(a) * cab * 0.8, byh = py - Math.sin(a) * cab * 0.8;
+    for (const [col, extra] of [['rgba(0,0,0,.55)', 3], [n.color, 0]]) {
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw + extra;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bxh, byh); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px, py);
+      ctx.lineTo(px - Math.cos(a - 0.45) * cab, py - Math.sin(a - 0.45) * cab);
+      ctx.lineTo(px - Math.cos(a + 0.45) * cab, py - Math.sin(a + 0.45) * cab); ctx.closePath();
+      if (extra) { ctx.lineWidth = extra; ctx.stroke(); } ctx.fill();
+    }
+    bx = tx; by = ty;
+  } else if (n.trazos && n.trazos.length && n.trazos[0].p.length) { bx = n.trazos[0].p[0][0] * W; by = n.trazos[0].p[0][1] * H; }
+  if (bx != null) {
+    const r = Math.max(11, W * 0.017);
+    bx = Math.min(W - r - 2, Math.max(r + 2, bx)); by = Math.min(H - r - 2, Math.max(r + 2, by));
+    ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fillStyle = n.color; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.stroke();
+    ctx.fillStyle = '#111'; ctx.font = `700 ${Math.round(r * 1.1)}px Archivo, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(numero), bx, by + 1);
+  }
+  ctx.restore();
+}
+function dibujar() {
+  const W = stage.clientWidth, H = stage.clientHeight, dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const t = vid.currentTime || 0;
+  notas.forEach((n, i) => {
+    if (ed && ed.id === n.id) return;
+    const dt = Math.abs(t - n.t); if (dt > VENT) return;
+    let a = dt <= VENT - FADE ? 1 : (VENT - dt) / FADE; if (ed) a *= 0.3;
+    pintarNota(n, i + 1, a, W, H);
+  });
+  if (ed) pintarNota(ed, ed.num, 1, W, H);
+  const d = dur(), p = d ? Math.min(100, t / d * 100) : 0;
+  $('#hecho').style.width = p + '%'; $('#cabezal').style.left = p + '%';
+  $('#tc').textContent = tc(t) + ' / ' + tc(d);
+  document.querySelectorAll('.item').forEach(li => { const n = notas.find(x => x.id === li.dataset.id); li.classList.toggle('viva', !!n && Math.abs(t - n.t) <= VENT); });
+}
+function bucle() { dibujar(); if (!vid.paused && !vid.ended) raf = requestAnimationFrame(bucle); }
+function ajustar() {
+  if ($('#sala').hidden || !vid.videoWidth) return;
+  const ar = vid.videoWidth / vid.videoHeight, maxH = Math.max(200, Math.min(window.innerHeight * 0.66, 780));
+  let w = marco.clientWidth - 20, h = w / ar; if (h > maxH) { h = maxH; w = h * ar; }
+  stage.style.width = Math.floor(w) + 'px'; stage.style.height = Math.floor(h) + 'px';
+  const dpr = window.devicePixelRatio || 1; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  dibujar();
+}
+const ro = new ResizeObserver(ajustar); ro.observe(marco);
+
+/* ---------- Lista y línea de tiempo ---------- */
+function pintarLista() {
+  const n = notas.length;
+  $('#contador').innerHTML = n ? `<b>${n}</b> ${n === 1 ? 'nota' : 'notas'}` : 'Sin notas';
+  $('#bCopiar').disabled = !n; $('#bExportar').disabled = !clip;
+  $('#listaVacia').hidden = !!n;
+  $('#lista').innerHTML = notas.map((x, i) => `<li class="item" data-id="${esc(x.id)}" style="--c:${esc(x.color)}">
+    <button class="ir" data-ir aria-label="Ir a la nota ${i + 1}, segundo ${tc(x.t)}"><span class="num">${i + 1}</span><span class="cuerpo"><span class="t">${tc(x.t)}</span><span class="tx">${esc(x.texto)}</span><span class="extra">${[x.x != null ? 'Flecha' : '', x.trazos.length ? 'Dibujo (' + x.trazos.length + (x.trazos.length === 1 ? ' trazo)' : ' trazos)') : ''].filter(Boolean).join(' · ')}</span></span></button>
+    <div class="ops solo-edicion"><button class="btn fant" data-ed>Editar</button><button class="btn fant" data-del>Borrar</button></div></li>`).join('');
+  const d = dur();
+  $('#marcas').innerHTML = d ? notas.map((x, i) => `<button data-id="${esc(x.id)}" style="left:${(x.t / d * 100).toFixed(3)}%;--c:${esc(x.color)}" aria-label="Nota ${i + 1} en ${tc(x.t)}"></button>`).join('') : '';
+  dibujar();
+}
+function irA(n) {
+  if (ed) { aviso('Guarda o cancela la nota que estás editando antes de cambiar de momento.'); return; }
+  vid.pause(); vid.currentTime = n.t;
+}
+$('#lista').addEventListener('click', e => {
+  const li = e.target.closest('.item'); if (!li) return; const n = notas.find(x => x.id === li.dataset.id); if (!n) return;
+  if (e.target.closest('[data-ir]')) irA(n);
+  else if (e.target.closest('[data-ed]')) abrirEditor(n);
+  else if (e.target.closest('[data-del]')) pedirBorrado(n);
+});
+$('#marcas').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const n = notas.find(x => x.id === b.dataset.id); if (n) irA(n); });
+let arrastrando = false;
+function tiempoEn(e) { const r = $('#linea').getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * dur(); }
+$('#linea').addEventListener('pointerdown', e => {
+  if (e.target.closest('.marcas button') || !dur()) return;
+  vid.pause(); arrastrando = true; $('#linea').setPointerCapture(e.pointerId); vid.currentTime = tiempoEn(e);
+});
+$('#linea').addEventListener('pointermove', e => { if (arrastrando) vid.currentTime = tiempoEn(e); });
+$('#linea').addEventListener('pointerup', () => { arrastrando = false; });
+
+/* ---------- Reproducción ---------- */
+function alternar() {
+  if (!clip) return;
+  if (ed) { aviso('Estás editando una nota: guárdala o cancélala para reproducir.'); return; }
+  if (vid.paused || vid.ended) vid.play().catch(() => aviso('No se pudo reproducir el clip.', 'error')); else vid.pause();
+}
+function paso(dir) {
+  if (!clip) return; vid.pause();
+  vid.currentTime = Math.min(dur(), Math.max(0, vid.currentTime + dir / fps));
+}
+function iconoPlay() {
+  const play = vid.paused || vid.ended;
+  $('#bPlay').setAttribute('aria-label', play ? 'Reproducir' : 'Pausar');
+  $('#icoPlay').innerHTML = play ? '<path d="M7 4.5v15L19.5 12z"/>' : '<path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/>';
+}
+vid.addEventListener('play', () => { iconoPlay(); cancelAnimationFrame(raf); bucle(); });
+vid.addEventListener('pause', () => { iconoPlay(); dibujar(); });
+vid.addEventListener('ended', iconoPlay);
+vid.addEventListener('seeked', () => { ultMT = null; if (ed) { ed.t = vid.currentTime; tituloEditor(); } dibujar(); });
+vid.addEventListener('timeupdate', () => { if (vid.paused) dibujar(); });
+vid.addEventListener('loadeddata', ajustar);
+function medirFps(now, m) {
+  if (ultMT != null) { const d = m.mediaTime - ultMT; if (d > 0.004 && d < minD) { minD = d; fps = Math.min(120, Math.max(12, Math.round(1 / d))); } }
+  ultMT = m.mediaTime; vid.requestVideoFrameCallback(medirFps);
+}
+if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) vid.requestVideoFrameCallback(medirFps);
+$('#bPlay').addEventListener('click', alternar);
+$('#bAtras').addEventListener('click', () => paso(-1));
+$('#bAdel').addEventListener('click', () => paso(1));
+
+/* ---------- Carga de clips ---------- */
+function esperar(el, ok, ko, ms) {
+  return new Promise((res, rej) => {
+    const fin = (f, v) => { clearTimeout(t); el.removeEventListener(ok, a); if (ko) el.removeEventListener(ko, b); f(v); };
+    const a = () => fin(res), b = () => fin(rej, new Error('decod')), t = setTimeout(() => fin(rej, new Error('tiempo')), ms || 15000);
+    el.addEventListener(ok, a); if (ko) el.addEventListener(ko, b);
+  });
+}
+async function cargarClip(blob, nombre, grabacion) {
+  const tipo = blob.type || (nombre.toLowerCase().endsWith('.mp4') ? 'video/mp4' : '');
+  const mb = num1(blob.size / 1048576);
+  if (!grabacion && !(tipo === 'video/mp4' || /\.mp4$/i.test(nombre))) { aviso(`Solo se admiten archivos MP4 y «${nombre}» no lo es. Expórtalo o conviértelo a MP4 y vuelve a importarlo.`, 'error'); return; }
+  if (blob.size > MAX_B) { aviso(`«${nombre}» pesa ${mb} MB y el límite de la demo es 10 MB. Recórtalo o comprímelo y vuelve a importarlo.`, 'error'); return; }
+  if (ed) cerrarEditor();
+  const url = URL.createObjectURL(blob);
+  vid.pause(); vid.src = url;
+  try {
+    await esperar(vid, 'loadedmetadata', 'error');
+    if (!isFinite(vid.duration)) { vid.currentTime = 1e7; await esperar(vid, 'durationchange', null, 4000).catch(() => {}); vid.currentTime = 0; }
+  } catch {
+    URL.revokeObjectURL(url); vid.removeAttribute('src'); vid.load();
+    aviso(`No se puede reproducir «${nombre}» aquí (códec no compatible o archivo dañado). Prueba a exportarlo como MP4 H.264.`, 'error'); return;
+  }
+  if (dur() > MAX_S + 0.05) {
+    const largo = dur();
+    URL.revokeObjectURL(url); vid.removeAttribute('src'); vid.load();
+    aviso(`«${nombre}» dura ${num1(largo)} s y el límite de la demo es 20 s. Recórtalo a 20 segundos o menos y vuelve a importarlo.`, 'error'); return;
+  }
+  if (clip && clip.url) URL.revokeObjectURL(clip.url);
+  clip = { blob, nombre, tipo: tipo || 'video/mp4', tam: blob.size, url };
+  minD = 1; fps = 30; ultMT = null;
+  notas = [];
+  if (LECTURA) notas = JSON.parse(DATOS_EL.textContent).notas || [];
+  else { try { notas = JSON.parse(ls.get(clave()) || '[]'); } catch { notas = []; } }
+  notas.forEach(n => { n.trazos = n.trazos || []; }); ordenar();
+  $('#nombre').textContent = nombre + ' · ' + num1(dur()) + ' s · ' + mb + ' MB';
+  $('#vacio').hidden = true; $('#sala').hidden = false; $('#aviso').hidden = true;
+  ajustar(); pintarLista(); iconoPlay();
+  if (!LECTURA && notas.length) aviso(`Se han recuperado ${notas.length} ${notas.length === 1 ? 'nota guardada' : 'notas guardadas'} de este clip.`);
+}
+function elegido(f) { if (f) cargarClip(f, f.name, false); }
+$('#bElegir').addEventListener('click', () => $('#fichero').click());
+$('#fichero').addEventListener('change', e => { elegido(e.target.files[0]); e.target.value = ''; });
+$('#bOtro').addEventListener('click', () => $('#fichero').click());
+const vacio = $('#vacio');
+['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { if (LECTURA) return; e.preventDefault(); vacio.classList.add('encima'); }));
+['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); vacio.classList.remove('encima'); }));
+document.addEventListener('drop', e => { if (!LECTURA && e.dataTransfer && e.dataTransfer.files[0]) elegido(e.dataTransfer.files[0]); });
+
+/* ---------- Editor ---------- */
+function tituloEditor() { $('#edTitulo').textContent = (ed.id ? 'Editar nota ' + ed.num : 'Nueva nota') + ' · ' + tc(ed.t); }
+function estadoEditor() {
+  $('#bDeshacer').disabled = !ed.trazos.length; $('#bQuitaFlecha').disabled = ed.x == null;
+  document.querySelectorAll('[data-h]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.h === herr)));
+  const ay = $('#edAyuda'); ay.classList.remove('mal');
+  ay.textContent = herr === 'flecha' ? (ed.x == null ? 'Haz clic en el fotograma para colocar la flecha.' : 'Flecha colocada. Haz clic en otro sitio para moverla.') : 'Dibuja a mano alzada sobre el fotograma.';
+}
+function abrirEditor(n) {
+  if (!clip || LECTURA) return;
+  vid.pause();
+  if (n) { const i = notas.indexOf(n); ed = { id: n.id, t: n.t, x: n.x, y: n.y, texto: n.texto, color: n.color, trazos: n.trazos.map(s => ({ g: s.g, p: s.p.slice() })), num: i + 1 }; vid.currentTime = n.t; }
+  else ed = { id: null, t: vid.currentTime, x: null, y: null, texto: '', color: colorLibre(), trazos: [], num: '+' };
+  herr = 'flecha';
+  const e = $('#editor'); e.hidden = false; e.style.setProperty('--c', ed.color);
+  $('#edTexto').value = ed.texto; cv.classList.add('activo');
+  tituloEditor(); estadoEditor(); dibujar();
+  e.scrollIntoView({ block: 'nearest' });
+}
+function cerrarEditor() { ed = null; trazo = null; $('#editor').hidden = true; cv.classList.remove('activo'); dibujar(); }
+function guardarEditor() {
+  const texto = $('#edTexto').value.trim();
+  if (!texto) { const ay = $('#edAyuda'); ay.textContent = 'Escribe el texto de la nota antes de guardarla.'; ay.classList.add('mal'); $('#edTexto').focus(); return; }
+  const n = { id: ed.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: ed.t, x: ed.x, y: ed.y, texto, color: ed.color, trazos: ed.trazos };
+  const i = notas.findIndex(x => x.id === n.id); if (i >= 0) notas[i] = n; else notas.push(n);
+  ordenar(); guardarNotas(); const nuevo = !ed.id; cerrarEditor(); pintarLista();
+  aviso(nuevo ? `Nota ${notas.indexOf(n) + 1} guardada en ${tc(n.t)}.` : 'Nota actualizada.');
+}
+document.querySelectorAll('[data-h]').forEach(b => b.addEventListener('click', () => { herr = b.dataset.h; estadoEditor(); }));
+$('#bDeshacer').addEventListener('click', () => { if (ed) { ed.trazos.pop(); estadoEditor(); dibujar(); } });
+$('#bQuitaFlecha').addEventListener('click', () => { if (ed) { ed.x = ed.y = null; estadoEditor(); dibujar(); } });
+$('#edCancelar').addEventListener('click', cerrarEditor);
+$('#edGuardar').addEventListener('click', guardarEditor);
+$('#bNueva').addEventListener('click', () => { if (ed) { aviso('Ya estás editando una nota.'); return; } abrirEditor(); });
+function punto(e) { const r = cv.getBoundingClientRect(); return [Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * 1e4) / 1e4, Math.round(Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) * 1e4) / 1e4]; }
+cv.addEventListener('pointerdown', e => {
+  if (!ed) return; e.preventDefault(); const [x, y] = punto(e);
+  if (herr === 'flecha') { ed.x = x; ed.y = y; estadoEditor(); dibujar(); return; }
+  trazo = { g: +$('#grosor').value, p: [[x, y]] }; ed.trazos.push(trazo); cv.setPointerCapture(e.pointerId); estadoEditor(); dibujar();
+});
+cv.addEventListener('pointermove', e => { if (!ed || !trazo) return; const p = punto(e), u = trazo.p[trazo.p.length - 1]; if (Math.hypot(p[0] - u[0], p[1] - u[1]) > 0.002) { trazo.p.push(p); dibujar(); } });
+['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { trazo = null; }));
+
+/* ---------- Borrado ---------- */
+function pedirBorrado(n) {
+  if (ed) { aviso('Guarda o cancela la nota que estás editando antes de borrar otra.'); return; }
+  aBorrar = n; const i = notas.indexOf(n) + 1, quedan = notas.length - i;
+  $('#dbTit').textContent = `¿Borrar la nota ${i}?`;
+  $('#dbTx').textContent = `«${n.texto.slice(0, 90)}${n.texto.length > 90 ? '…' : ''}» (${tc(n.t)}). Se borran también su flecha y su dibujo.` + (quedan ? ` Las ${quedan === 1 ? 'nota siguiente pasará' : quedan + ' notas siguientes pasarán'} a numerarse desde el ${i}.` : '');
+  $('#dlgBorrar').showModal(); $('#dbNo').focus();
+}
+$('#dbNo').addEventListener('click', () => { aBorrar = null; $('#dlgBorrar').close(); });
+$('#dbSi').addEventListener('click', () => {
+  if (aBorrar) { notas = notas.filter(x => x !== aBorrar); guardarNotas(); pintarLista(); aviso(notas.length ? 'Nota borrada. Las demás se han renumerado.' : 'Nota borrada.'); }
+  aBorrar = null; $('#dlgBorrar').close();
+});
+
+/* ---------- Copiar notas ---------- */
+function textoNotas() {
+  const cab = `AMIGOS2027 · Feedback de «${clip ? clip.nombre : 'clip'}» (${tc(dur())})`;
+  return [cab, ''].concat(notas.map((n, i) => `${i + 1}) [${tc(n.t)}] ${n.texto.replace(/\n/g, '\n   ')}`)).join('\n');
+}
+$('#bCopiar').addEventListener('click', async () => {
+  const t = textoNotas();
+  try { await navigator.clipboard.writeText(t); aviso(`${notas.length === 1 ? 'Nota copiada' : notas.length + ' notas copiadas'}. Pégalas en WhatsApp o en un correo.`); }
+  catch { $('#dtTx').value = t; $('#dlgTexto').showModal(); $('#dtTx').select(); }
+});
+$('#dtOk').addEventListener('click', () => $('#dlgTexto').close());
+
+/* ---------- Exportar ---------- */
+function leerDataURL(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); }); }
+$('#bExportar').addEventListener('click', async () => {
+  if (!clip) return;
+  if (ed) { aviso('Guarda o cancela la nota que estás editando antes de exportar.'); return; }
+  const b = $('#bExportar'); b.disabled = true; b.textContent = 'Preparando…';
+  try {
+    let dataURL = await leerDataURL(clip.blob);
+    if (clip.tipo && dataURL.startsWith('data:application/octet-stream')) dataURL = 'data:' + clip.tipo + dataURL.slice(29);
+    const c = FUENTE.cloneNode(true), cuerpo = c.querySelector('body');
+    const datos = { v: 1, nombre: clip.nombre, tipo: clip.tipo, modo: document.body.dataset.modo, creado: new Date().toISOString(), notas: notas.map(({ id, t, x, y, texto, color, trazos }) => ({ id, t, x, y, texto, color, trazos })) };
+    const s1 = document.createElement('script'); s1.type = 'application/json'; s1.id = 'a27-datos'; s1.textContent = JSON.stringify(datos).replace(/</g, '\\u003c');
+    const s2 = document.createElement('script'); s2.type = 'text/plain'; s2.id = 'a27-clip'; s2.textContent = dataURL;
+    cuerpo.insertBefore(s2, cuerpo.firstChild); cuerpo.insertBefore(s1, cuerpo.firstChild);
+    cuerpo.setAttribute('data-modo', document.body.dataset.modo);
+    c.querySelector('title').textContent = 'Feedback · ' + clip.nombre + ' · AMIGOS2027';
+    const html = '<!DOCTYPE html>\n' + c.outerHTML;
+    const base = clip.nombre.replace(/\.[^.]+$/, '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'clip';
+    const nombre = 'amigos2027-feedback-' + base + '.html', archivo = new Blob([html], { type: 'text/html' });
+    const dl = await pDescargas;
+    if (dl) {
+      try { await dl.save({ filename: nombre, data: archivo }); aviso(`HTML exportado (${num1(archivo.size / 1048576)} MB): clip, ${notas.length} ${notas.length === 1 ? 'nota' : 'notas'}, flechas y dibujos. Ábrelo con cualquier navegador, sin conexión.`); }
+      catch (e) {
+        const code = e && e.code;
+        if (code === 'declined') aviso('Exportación cancelada.');
+        else if (code === 'rate_limited') aviso('Ya hay una descarga pendiente de confirmar. Espera un momento y vuelve a intentarlo.');
+        else if (code === 'host_unavailable') aviso('Esta app de Claude no puede guardar archivos. Abre AMIGOS2027 en un navegador o en el ordenador para exportar.', 'error');
+        else aviso('No se pudo guardar el HTML en este visor. Prueba desde la app instalada o desde el navegador.', 'error');
+      }
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(archivo); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      aviso('Descarga lanzada. Si no aparece, este visor no permite guardar archivos: abre AMIGOS2027 en claude.ai o instálala como app.');
+    }
+  } catch { aviso('No se pudo preparar el HTML exportado.', 'error'); }
+  b.disabled = false; b.textContent = 'Exportar HTML';
+});
+
+/* ---------- Grabar pantalla (solo si el entorno lo permite) ---------- */
+function puedeGrabar() {
+  const md = navigator.mediaDevices;
+  if (!window.isSecureContext || !md || typeof md.getDisplayMedia !== 'function' || typeof MediaRecorder === 'undefined') return false;
+  const pol = document.permissionsPolicy || document.featurePolicy;
+  if (pol && typeof pol.allowsFeature === 'function' && !pol.allowsFeature('display-capture')) return false;
+  return true;
+}
+function sinGrabacion(motivo) {
+  $('#bGrabar').hidden = true;
+  const p = $('#avisoGrabar'); p.hidden = false;
+  p.textContent = 'Grabar pantalla no está disponible aquí: ' + motivo + ' La única vía es importar un MP4 (≤ 20 s y ≤ 10 MB).';
+}
+let grab = null;
+async function grabar() {
+  if (grab) { grab.rec.state !== 'inactive' && grab.rec.stop(); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true }); }
+  catch (e) {
+    if (e && (e.name === 'NotSupportedError' || e.name === 'SecurityError' || e.name === 'TypeError')) sinGrabacion('este entorno no permite capturar la pantalla.');
+    else aviso('No se ha iniciado la grabación: la has cancelado o el entorno no lo permite. Puedes importar un MP4.', 'error');
+    return;
+  }
+  const tipos = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  const mime = tipos.find(t => MediaRecorder.isTypeSupported(t)) || '';
+  let rec; try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : { videoBitsPerSecond: 2500000 }); }
+  catch { stream.getTracks().forEach(t => t.stop()); sinGrabacion('el navegador no sabe grabar vídeo.'); return; }
+  const trozos = [], ini = Date.now(), b = $('#bGrabar');
+  grab = { rec };
+  rec.ondataavailable = e => { if (e.data.size) trozos.push(e.data); };
+  rec.onstop = () => {
+    clearInterval(grab.reloj); stream.getTracks().forEach(t => t.stop()); grab = null; b.textContent = 'Grabar pantalla';
+    const tipo = (rec.mimeType || mime || 'video/webm').split(';')[0], ext = tipo.includes('mp4') ? 'mp4' : 'webm';
+    const blob = new Blob(trozos, { type: tipo }), d = new Date();
+    if (!blob.size) { aviso('La grabación ha salido vacía. Vuelve a intentarlo o importa un MP4.', 'error'); return; }
+    cargarClip(blob, `grabacion-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}.${ext}`, true);
+  };
+  stream.getVideoTracks()[0].addEventListener('ended', () => rec.state !== 'inactive' && rec.stop());
+  rec.start(250);
+  grab.reloj = setInterval(() => { const s = (Date.now() - ini) / 1000; if (s >= MAX_S - 0.2) { rec.state !== 'inactive' && rec.stop(); return; } b.textContent = `Parar grabación (${Math.ceil(MAX_S - s)} s)`; }, 200);
+  b.textContent = 'Parar grabación (20 s)';
+}
+$('#bGrabar').addEventListener('click', grabar);
+
+/* ---------- Teclado ---------- */
+document.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]')) return;
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'textarea' || tag === 'input' || tag === 'select') { if (e.key === 'Escape' && ed) cerrarEditor(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === ' ' || e.code === 'Space') { if (!clip) return; e.preventDefault(); alternar(); }
+  else if (e.key === 'ArrowLeft') { if (!clip) return; e.preventDefault(); paso(-1); }
+  else if (e.key === 'ArrowRight') { if (!clip) return; e.preventDefault(); paso(1); }
+  else if ((e.key === 'n' || e.key === 'N') && !LECTURA && clip) { e.preventDefault(); if (ed) aviso('Ya estás editando una nota.'); else { abrirEditor(); $('#edTexto').focus(); } }
+  else if (e.key === 'Escape' && ed) cerrarEditor();
+});
+
+/* ---------- Icono y app de escritorio ---------- */
+function icono() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#0e0f12'; g.beginPath(); g.roundRect(0, 0, 256, 256, 56); g.fill();
+  g.strokeStyle = '#ecebe7'; g.lineWidth = 14; g.beginPath(); g.roundRect(34, 54, 188, 148, 22); g.stroke();
+  g.strokeStyle = '#ff4d4f'; g.lineWidth = 20; g.lineCap = 'round'; g.beginPath(); g.moveTo(78, 168); g.lineTo(150, 104); g.stroke();
+  g.fillStyle = '#ff4d4f'; g.beginPath(); g.moveTo(182, 76); g.lineTo(122, 90); g.lineTo(166, 136); g.closePath(); g.fill();
+  return c.toDataURL('image/png');
+}
+if (!LECTURA) claudeUse('desktop').then(async d => {
+  if (!d) return;
+  if (d.window && d.app && d.app.dock) { d.app.dock.setIcon(icono()).catch(() => {}); return; }
+  if (!d.install) return;
+  const b = $('#bInstalar');
+  const ofrecer = st => {
+    if (st === 'available') { b.textContent = 'Instalar app'; b.hidden = false; b.onclick = () => d.install.request().then(r => { if (r === 'installed') { b.hidden = true; aviso('AMIGOS2027 se está instalando como app de escritorio.'); } }).catch(() => {}); }
+    else if (st === 'installed' && d.install.open) { b.textContent = 'Abrir app'; b.hidden = false; b.onclick = () => d.install.open().catch(() => {}); }
+    else b.hidden = true;
+  };
+  ofrecer(await d.install.state().catch(() => 'unavailable'));
+});
+
+/* ---------- Arranque ---------- */
+if (LECTURA) {
+  document.body.classList.add('lectura');
+  const datos = JSON.parse(DATOS_EL.textContent);
+  ponerModo(ls.get('a27:modo-exportado') || datos.modo || 'oscuro');
+  $('#bModo').addEventListener('click', () => ls.set('a27:modo-exportado', document.body.dataset.modo));
+  try {
+    const du = document.getElementById('a27-clip').textContent.trim(), coma = du.indexOf(',');
+    const bin = atob(du.slice(coma + 1)), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    cargarClip(new Blob([u8], { type: datos.tipo || 'video/mp4' }), datos.nombre || 'clip.mp4', true);
+  } catch { aviso('No se pudo abrir el clip incrustado en este archivo.', 'error'); }
+} else {
+  ponerModo(ls.get('a27:modo') === 'claro' ? 'claro' : 'oscuro');
+  if (puedeGrabar()) $('#bGrabar').hidden = false;
+  else sinGrabacion('este entorno no permite capturar la pantalla (o el navegador no lo admite).');
+  pintarLista();
+}
+}
+</script>
+</body>
+</html>
